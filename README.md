@@ -112,7 +112,7 @@ pytest
 
 ## Known limitations
 
-- **No live end-to-end run included.** Everything is verified up to the real `claude_agent_sdk.query()` call (config loading, prompt assembly, tool registration, error handling) and with mocked Google APIs, but an actual Claude API call needs a real `ANTHROPIC_API_KEY`, which wasn't available while building this. Put a real key in `.env` and run any command to see a live run.
+- **Google output is still only verified with mocked APIs**, not a real Google account — the Agent SDK side has been confirmed live (see Status below), but Docs/Sheets/Gmail OAuth hasn't been exercised end-to-end for real yet.
 - **Markdown-to-Docs formatting is plain text.** `create_doc`'s real (non-dry-run) path inserts markdown as literal text in the Google Doc — headings keep their `#` characters rather than becoming Docs heading styles. Dry-run `.md` files render properly in any markdown viewer.
 - **Chat mode has a narrower toolset than the dedicated commands.** It can write Docs/Sheets/flashcards but not send email or de-duplicate career listings — for career requests it tells the user to run `student career` directly, which has the resume-matching and SQLite dedup chat mode doesn't.
 
@@ -146,4 +146,5 @@ Feature-complete and tested offline against the build plan:
 - [x] Every mode wired end-to-end through a real `.gitignore`d `.env`/`config.yaml`, verified up to the live Claude API call
 - [x] `pytest` passes (41 tests), no real API calls
 - [x] No secrets in the repo (`.env`, `credentials.json`, `token.json`, `*.db`, `out/` all gitignored)
-- [ ] A live run against the real Anthropic API (needs a real `ANTHROPIC_API_KEY` — see [Known limitations](#known-limitations))
+- [x] Live run against the real Anthropic API confirmed (`student research` and `student idea`, `--dry-run`) — this is also what caught and fixed two real bugs: a `UnicodeEncodeError` crash on Windows consoles when model output contains non-ASCII characters, and a duplicated title in saved dry-run docs
+- [ ] A live run against real Google Docs/Sheets/Gmail (needs OAuth setup — see [Known limitations](#known-limitations))

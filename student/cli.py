@@ -1,12 +1,20 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
 import typer
 from claude_agent_sdk import ClaudeSDKError, CLINotFoundError
+
+# Model output can contain Unicode (arrows, smart quotes, bullets) that the
+# default Windows console codepage (cp1252) can't encode. Reconfigure stdout
+# so a stray character never crashes the whole run.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(errors="replace")
 
 from student.agent import RunSummary, log_usage_summary, run_agent
 from student.config import Config, ConfigError, load_config

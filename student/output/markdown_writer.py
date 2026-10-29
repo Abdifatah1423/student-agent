@@ -13,10 +13,12 @@ def _slugify(title: str) -> str:
 
 
 def write_doc(title: str, markdown: str) -> Path:
-    """Write a 'Google Doc' as a markdown file under ./out/."""
+    """Write a 'Google Doc' as a markdown file under ./out/. Every mode prompt
+    already instructs the agent to write its own Title section, so this
+    doesn't prepend one too - that would just duplicate it."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"{_slugify(title)}.md"
-    path.write_text(f"# {title}\n\n{markdown}", encoding="utf-8")
+    path.write_text(markdown, encoding="utf-8")
     return path
 
 
