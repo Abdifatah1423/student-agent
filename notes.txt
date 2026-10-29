@@ -1,0 +1,22 @@
+Week 5: Firewalls and ACLs
+
+A firewall is a network security device that monitors and filters incoming and outgoing network
+traffic based on a set of configured rules. Firewalls can be stateless (packet filtering, evaluates
+each packet independently) or stateful (tracks the state of active connections and makes decisions
+based on the context of traffic, e.g. only allowing return traffic for connections that were
+initiated from inside the network).
+
+An Access Control List (ACL) is an ordered list of permit/deny rules applied to a router or firewall
+interface. Rules are evaluated top to bottom, and the first matching rule is applied - this is why
+rule order matters a lot in ACL design. Most ACLs have an implicit "deny all" rule at the end.
+
+Common ACL criteria include source IP, destination IP, protocol (TCP/UDP/ICMP), and port number.
+
+Network Address Translation (NAT) is often used alongside firewalls to map private internal IP
+addresses to a smaller number of public IP addresses, which also has the side effect of hiding
+internal network topology from the outside.
+
+A DMZ (demilitarized zone) is a subnetwork that sits between an internal network and an untrusted
+external network (like the internet), typically hosting public-facing services (web servers, mail
+servers) so that if those services are compromised, the attacker still doesn't have direct access
+to the internal network.

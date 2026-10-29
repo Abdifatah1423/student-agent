@@ -1,0 +1,6 @@
+Assignment: Network Security Report
+
+Write a 2000-word report analyzing the network security posture of a small-to-medium enterprise.
+Cover at least: firewall configuration, access control strategy, and one recommendation for
+improving the organization's security posture. Include at least 5 academic or industry references.
+Submit as a PDF via the university portal.

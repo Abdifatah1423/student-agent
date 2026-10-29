@@ -17,17 +17,21 @@ def make_export_flashcards_tool() -> SdkMcpTool:
         "./out/flashcards.csv. Call this once with the same flashcards you put "
         "in the study pack Doc.",
         {
-            "cards": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "front": {"type": "string"},
-                        "back": {"type": "string"},
+            "type": "object",
+            "properties": {
+                "cards": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "front": {"type": "string"},
+                            "back": {"type": "string"},
+                        },
+                        "required": ["front", "back"],
                     },
-                    "required": ["front", "back"],
-                },
-            }
+                }
+            },
+            "required": ["cards"],
         },
     )
     async def export_flashcards(args: dict[str, Any]) -> dict[str, Any]:

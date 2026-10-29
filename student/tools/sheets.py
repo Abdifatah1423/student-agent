@@ -29,12 +29,16 @@ def make_create_sheet_tool(
         "during --dry-run. Call this exactly once, at the end, with a header "
         "row and the data rows (every row the same length as the header).",
         {
-            "title": str,
-            "header": {"type": "array", "items": {"type": "string"}},
-            "rows": {
-                "type": "array",
-                "items": {"type": "array", "items": {"type": "string"}},
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "header": {"type": "array", "items": {"type": "string"}},
+                "rows": {
+                    "type": "array",
+                    "items": {"type": "array", "items": {"type": "string"}},
+                },
             },
+            "required": ["title", "header", "rows"],
         },
     )
     async def create_sheet(args: dict[str, Any]) -> dict[str, Any]:

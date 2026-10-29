@@ -10,7 +10,7 @@ from claude_agent_sdk import SdkMcpTool, tool
 
 DB_PATH = Path("student_state.db")
 
-LISTING_SCHEMA = {
+LISTING_ITEMS_SCHEMA = {
     "type": "array",
     "items": {
         "type": "object",
@@ -21,6 +21,12 @@ LISTING_SCHEMA = {
         },
         "required": ["title", "company", "url"],
     },
+}
+
+LISTINGS_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {"listings": LISTING_ITEMS_SCHEMA},
+    "required": ["listings"],
 }
 
 
@@ -82,7 +88,7 @@ def make_filter_unsent_tool(*, db_path: Path = DB_PATH) -> SdkMcpTool:
         "Given candidate job/internship listings, return only the ones not "
         "already sent to the user in a previous run. Call this after gathering "
         "candidates, before picking your final top 3.",
-        {"listings": LISTING_SCHEMA},
+        LISTINGS_INPUT_SCHEMA,
     )
     async def filter_unsent_listings(args: dict[str, Any]) -> dict[str, Any]:
         unsent = filter_unsent(args["listings"], db_path)
@@ -97,7 +103,7 @@ def make_mark_sent_tool(*, db_path: Path = DB_PATH) -> SdkMcpTool:
         "Record that these listings have now been sent to the user, so future "
         "runs skip them. Call this once, at the end, with exactly the listings "
         "you included in this briefing.",
-        {"listings": LISTING_SCHEMA},
+        LISTINGS_INPUT_SCHEMA,
     )
     async def mark_listings_sent(args: dict[str, Any]) -> dict[str, Any]:
         mark_sent(args["listings"], db_path)

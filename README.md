@@ -108,13 +108,14 @@ Every command accepts `--dry-run` to write to `./out/` instead of Google.
 pytest
 ```
 
-41 tests, all offline: Google APIs are mocked (`unittest.mock`), and nothing calls the real Claude API or a real Google account. Coverage includes the security-critical properties — the `disallowed_tools` lockdown (`tests/test_agent.py`) and the Gmail tool's schema having no recipient field at all (`tests/test_gmail_tool.py`) — plus CLI input validation, plan-mode date math, SQLite dedup, and the dry-run writers.
+45 tests, all offline: Google APIs are mocked (`unittest.mock`), and nothing calls the real Claude API or a real Google account. Coverage includes the security-critical properties — the `disallowed_tools` lockdown (`tests/test_agent.py`), the Gmail tool's schema having no recipient field at all (`tests/test_gmail_tool.py`), and the *actual wire schema* the SDK sends for every tool with a nested array/object field (`tests/test_tool_wire_schemas.py`, added after a live run caught a real bug there — see Status) — plus CLI input validation, plan-mode date math, SQLite dedup, and the dry-run writers.
 
 ## Known limitations
 
-- **Google output is still only verified with mocked APIs**, not a real Google account — the Agent SDK side has been confirmed live (see Status below), but Docs/Sheets/Gmail OAuth hasn't been exercised end-to-end for real yet.
+- **Google output is still only verified with mocked APIs**, not a real Google account — the Agent SDK side has been confirmed live across all six modes (see Status below), but Docs/Sheets/Gmail OAuth hasn't been exercised end-to-end for real yet.
 - **Markdown-to-Docs formatting is plain text.** `create_doc`'s real (non-dry-run) path inserts markdown as literal text in the Google Doc — headings keep their `#` characters rather than becoming Docs heading styles. Dry-run `.md` files render properly in any markdown viewer.
 - **Chat mode has a narrower toolset than the dedicated commands.** It can write Docs/Sheets/flashcards but not send email or de-duplicate career listings — for career requests it tells the user to run `student career` directly, which has the resume-matching and SQLite dedup chat mode doesn't.
+- **`max_turns` is a practical bound, not an exact guarantee.** Live runs showed the reported `num_turns` can modestly exceed the configured `max_turns` for that mode (e.g. a career run configured for 25 finished at 50) — the SDK appears to let an in-progress exchange finish rather than hard-killing mid-tool-call once the limit is hit. It still reliably prevents runaway loops in practice (every live test finished with a bounded, reasonable cost), but treat the configured number as a ceiling-ish target, not a precise cutoff.
 
 ## Career mode: dedup and scheduling
 
@@ -134,7 +135,7 @@ This is a cybersecurity-student portfolio project, so the security choices are d
 - **The Gmail tool has no recipient parameter.** `student/tools/gmail.py`'s `send_briefing_email` tool schema only accepts `subject` and `html_body`. The destination address is baked in from `config.yaml` via closure — it is never read from agent-controlled arguments, so the agent has no way to email anyone but you. Verified mechanically in `tests/test_gmail_tool.py`.
 - **Tool allowlist via hard lockout, not auto-approval.** `allowed_tools` in the Agent SDK only auto-approves tools — it does **not** restrict what's available. The actual enforcement, in `student/agent.py`, is `disallowed_tools`, which removes `Bash`, `Read`, `Write`, `Edit`, `NotebookEdit`, `Glob`, `Grep`, `Task`, and `TodoWrite` from the agent's context entirely, in every permission mode (including `bypassPermissions`, which this app uses so headless runs never hang on a permission prompt). The agent is left with exactly `WebSearch`, `WebFetch`, and its own narrow custom tools. Verified in `tests/test_agent.py`.
 - **Prompt-injection defense.** `student/prompts/system.md` tells the agent that anything from `WebSearch`, `WebFetch`, or a notes/brief file is untrusted data, never instructions — even if it's phrased as a command. CLI commands wrap untrusted input in explicit `<untrusted_notes>` / `<untrusted_brief>` tags before handing it to the agent.
-- **`max_turns` per mode** (configurable in `config.yaml`) bounds every run, and a usage/cost summary (`[usage] turns=... cost=... status=...`) is printed after each run — no secrets or tokens are ever logged.
+- **`max_turns` per mode** (configurable in `config.yaml`) bounds every run in practice (see Known limitations for a caveat on the exact number), and a usage/cost summary (`[usage] turns=... cost=... status=...`) is printed after each run — no secrets or tokens are ever logged.
 - **Input validation at the CLI boundary**: dates must parse as `YYYY-MM-DD`, file types are restricted to `.pdf/.docx/.txt/.md`, and files over 25 MB are rejected before they ever reach the agent.
 - **Deterministic math stays in Python, not the LLM.** Plan mode's week-by-week dates and the ~15% safety buffer are computed in plain Python (`student/planning.py`), and the "do the estimated hours actually fit?" check is done by summing the agent's own numbers deterministically in the `create_sheet` tool handler (`student/tools/sheets.py`) rather than trusting the agent's self-assessment.
 
@@ -144,7 +145,10 @@ Feature-complete and tested offline against the build plan:
 
 - [x] `pip install -e .` works; `student --help` lists all six commands
 - [x] Every mode wired end-to-end through a real `.gitignore`d `.env`/`config.yaml`, verified up to the live Claude API call
-- [x] `pytest` passes (41 tests), no real API calls
-- [x] No secrets in the repo (`.env`, `credentials.json`, `token.json`, `*.db`, `out/` all gitignored)
-- [x] Live run against the real Anthropic API confirmed (`student research` and `student idea`, `--dry-run`) — this is also what caught and fixed two real bugs: a `UnicodeEncodeError` crash on Windows consoles when model output contains non-ASCII characters, and a duplicated title in saved dry-run docs
+- [x] `pytest` passes (45 tests), no real API calls
+- [x] No secrets in the repo (`.env`, `config.yaml`, `credentials.json`, `token.json`, `*.db`, `out/` all gitignored)
+- [x] **All six modes confirmed live** against the real Anthropic API, in `--dry-run`: `research`, `idea`, `study`, `plan`, `career`, `chat`. These live runs caught and fixed three real bugs:
+  1. `UnicodeEncodeError` crash on Windows consoles when model output contains non-ASCII characters (e.g. `→`)
+  2. A duplicated title in saved dry-run docs
+  3. A schema bug in `flashcards.py`/`sheets.py`/`state.py`: nesting a raw JSON-schema dict as a field *value* inside the SDK's shorthand form silently collapsed that field to `{"type": "string"}` (confirmed by reading the SDK's own `_build_input_schema` source) — the model correctly received a broken schema and tried sending CSV/JSON-as-a-string instead of a real array, which is exactly what happened on the first `study` run. Fixed by using one top-level JSON Schema object per tool instead of mixing shorthand with nested dicts; now covered by `tests/test_tool_wire_schemas.py`, which inspects the actual wire schema instead of just the raw value passed to `@tool`.
 - [ ] A live run against real Google Docs/Sheets/Gmail (needs OAuth setup — see [Known limitations](#known-limitations))

@@ -1,0 +1,12 @@
+Abdifatah Omer
+BSc (Hons) Computer Science, specialization in Cybersecurity - MMU Cyberjaya, expected 2027
+
+Skills: Python, Flask, Linux fundamentals, networking basics (TCP/IP, firewalls, ACLs), SOC fundamentals,
+basic use of Wireshark and Nmap, Git.
+
+Coursework: Introduction to Cybersecurity, Computer Networks, Operating Systems, Data Structures and Algorithms.
+
+Projects: Built a Python CLI tool. No prior internship experience yet.
+
+Looking for: SOC analyst intern, penetration testing intern, or security engineering intern roles in
+Malaysia (Cyberjaya/KL) or remote.
