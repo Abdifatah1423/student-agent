@@ -1,0 +1,44 @@
+# Copy this file to config.yaml and fill in your own values.
+
+# Claude model to use (see https://docs.claude.com/en/docs/about-claude/models)
+model: "claude-sonnet-5"
+
+# Default citation style for Research mode
+citation_style: "APA7"
+
+# IANA timezone used for Plan mode due dates and Career mode scheduling
+timezone: "Asia/Kuala_Lumpur"
+
+# Your own email address. The Gmail tool can ONLY send here - it has no
+# recipient parameter, so the agent cannot email anyone else.
+my_email: "you@example.com"
+
+# Optional Google Drive folder ID to save generated Docs/Sheets into.
+# Leave blank to save them in "My Drive" root.
+google_drive_folder_id: ""
+
+plan:
+  default_hours_per_week: 8
+
+career:
+  target_field: "cybersecurity"
+  roles:
+    - "SOC analyst intern"
+    - "penetration testing intern"
+    - "security engineering intern"
+    - "GRC intern"
+  locations:
+    - "Cyberjaya, Malaysia"
+    - "Kuala Lumpur, Malaysia"
+    - "Remote"
+  # Local file path (pdf/docx/txt/md) or a Google Doc ID
+  resume_path: "resume.pdf"
+
+# Max agentic turns per mode (keeps runs bounded and predictable in cost)
+max_turns:
+  research: 20
+  study: 15
+  plan: 10
+  career: 25
+  idea: 15
+  chat: 20
