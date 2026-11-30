@@ -2,27 +2,26 @@ from __future__ import annotations
 
 from googleapiclient.discovery import build
 
+from student.output.docs_markdown import markdown_to_docs_requests
 from student.tools import google_drive_impl
 from student.tools.google_auth import get_credentials
 
 
 def create_doc(title: str, markdown: str, *, folder_id: str = "") -> str:
-    """Create a Google Doc with the given title and plain-text body, then
-    move it into the configured Drive folder if one is set.
-
-    v1 inserts the markdown as plain text (headings keep their literal '#'
-    characters) - converting markdown to real Docs formatting is a nice-to-have
-    for later, not required for the content to be readable and useful."""
+    """Create a Google Doc from the agent's markdown, converted to real Docs
+    formatting (headings, bold, links, inline code, bullet/numbered lists),
+    then move it into the configured Drive folder if one is set."""
     creds = get_credentials()
     docs_service = build("docs", "v1", credentials=creds)
 
     doc = docs_service.documents().create(body={"title": title}).execute()
     doc_id = doc["documentId"]
 
-    docs_service.documents().batchUpdate(
-        documentId=doc_id,
-        body={"requests": [{"insertText": {"location": {"index": 1}, "text": markdown}}]},
-    ).execute()
+    requests = markdown_to_docs_requests(markdown)
+    if requests:
+        docs_service.documents().batchUpdate(
+            documentId=doc_id, body={"requests": requests}
+        ).execute()
 
     google_drive_impl.move_to_folder(doc_id, folder_id)
     return f"https://docs.google.com/document/d/{doc_id}/edit"

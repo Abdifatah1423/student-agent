@@ -11,9 +11,6 @@ student idea "A phishing-awareness training app for small businesses"
 student chat
 ```
 
-![demo](docs/demo.gif)
-<!-- TODO: record a short terminal GIF of `student research "..." --dry-run` and drop it at docs/demo.gif -->
-
 ## Architecture
 
 One Claude agent, five mode-specific prompts layered on a shared system prompt, and a small set of narrow custom tools instead of general-purpose file/shell access.
@@ -108,12 +105,12 @@ Every command accepts `--dry-run` to write to `./out/` instead of Google.
 pytest
 ```
 
-45 tests, all offline: Google APIs are mocked (`unittest.mock`), and nothing calls the real Claude API or a real Google account. Coverage includes the security-critical properties — the `disallowed_tools` lockdown (`tests/test_agent.py`), the Gmail tool's schema having no recipient field at all (`tests/test_gmail_tool.py`), and the *actual wire schema* the SDK sends for every tool with a nested array/object field (`tests/test_tool_wire_schemas.py`, added after a live run caught a real bug there — see Status) — plus CLI input validation, plan-mode date math, SQLite dedup, and the dry-run writers.
+52 tests, all offline: Google APIs are mocked (`unittest.mock`), and nothing calls the real Claude API or a real Google account. Coverage includes the security-critical properties — the `disallowed_tools` lockdown (`tests/test_agent.py`), the Gmail tool's schema having no recipient field at all (`tests/test_gmail_tool.py`), and the *actual wire schema* the SDK sends for every tool with a nested array/object field (`tests/test_tool_wire_schemas.py`, added after a live run caught a real bug there — see Status) — plus CLI input validation, plan-mode date math, SQLite dedup, the dry-run writers, and the markdown-to-Google-Docs formatter (including UTF-16 index math, since Docs counts an emoji as two characters).
 
 ## Known limitations
 
 - **Google output is still only verified with mocked APIs**, not a real Google account — the Agent SDK side has been confirmed live across all six modes (see Status below), but Docs/Sheets/Gmail OAuth hasn't been exercised end-to-end for real yet.
-- **Markdown-to-Docs formatting is plain text.** `create_doc`'s real (non-dry-run) path inserts markdown as literal text in the Google Doc — headings keep their `#` characters rather than becoming Docs heading styles. Dry-run `.md` files render properly in any markdown viewer.
+- **Markdown tables arrive in Google Docs as plain text.** `student/output/docs_markdown.py` converts headings, bold, links, inline code, code blocks, and bullet/numbered lists (including nesting) into real Docs formatting, but tables and italics are left as-is. Dry-run `.md` files render fully in any markdown viewer.
 - **Chat mode has a narrower toolset than the dedicated commands.** It can write Docs/Sheets/flashcards but not send email or de-duplicate career listings — for career requests it tells the user to run `student career` directly, which has the resume-matching and SQLite dedup chat mode doesn't.
 - **`max_turns` is a practical bound, not an exact guarantee.** Live runs showed the reported `num_turns` can modestly exceed the configured `max_turns` for that mode (e.g. a career run configured for 25 finished at 50) — the SDK appears to let an in-progress exchange finish rather than hard-killing mid-tool-call once the limit is hit. It still reliably prevents runaway loops in practice (every live test finished with a bounded, reasonable cost), but treat the configured number as a ceiling-ish target, not a precise cutoff.
 
@@ -145,10 +142,11 @@ Feature-complete and tested offline against the build plan:
 
 - [x] `pip install -e .` works; `student --help` lists all six commands
 - [x] Every mode wired end-to-end through a real `.gitignore`d `.env`/`config.yaml`, verified up to the live Claude API call
-- [x] `pytest` passes (45 tests), no real API calls
+- [x] `pytest` passes (52 tests), no real API calls
 - [x] No secrets in the repo (`.env`, `config.yaml`, `credentials.json`, `token.json`, `*.db`, `out/` all gitignored)
 - [x] **All six modes confirmed live** against the real Anthropic API, in `--dry-run`: `research`, `idea`, `study`, `plan`, `career`, `chat`. These live runs caught and fixed three real bugs:
   1. `UnicodeEncodeError` crash on Windows consoles when model output contains non-ASCII characters (e.g. `→`)
   2. A duplicated title in saved dry-run docs
   3. A schema bug in `flashcards.py`/`sheets.py`/`state.py`: nesting a raw JSON-schema dict as a field *value* inside the SDK's shorthand form silently collapsed that field to `{"type": "string"}` (confirmed by reading the SDK's own `_build_input_schema` source) — the model correctly received a broken schema and tried sending CSV/JSON-as-a-string instead of a real array, which is exactly what happened on the first `study` run. Fixed by using one top-level JSON Schema object per tool instead of mixing shorthand with nested dicts; now covered by `tests/test_tool_wire_schemas.py`, which inspects the actual wire schema instead of just the raw value passed to `@tool`.
+- [x] Real Google Docs output uses native formatting (headings, bold, links, lists), not literal markdown
 - [ ] A live run against real Google Docs/Sheets/Gmail (needs OAuth setup — see [Known limitations](#known-limitations))
