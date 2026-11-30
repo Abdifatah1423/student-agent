@@ -67,3 +67,12 @@ def test_indices_count_utf16_code_units():
     reqs = markdown_to_docs_requests("\U0001F512 **bold**")
     [style] = [r["updateTextStyle"] for r in reqs if "updateTextStyle" in r]
     assert style["range"] == {"startIndex": 4, "endIndex": 8}
+
+
+def test_bare_urls_become_links_without_trailing_punctuation():
+    reqs = markdown_to_docs_requests("- Source: https://example.com/report.html.")
+    text = _inserted_text(reqs)
+    assert text == "Source: https://example.com/report.html.\n"
+    [(span, style)] = list(_span(reqs, "updateTextStyle", text))
+    assert span == "https://example.com/report.html"
+    assert style["textStyle"] == {"link": {"url": "https://example.com/report.html"}}

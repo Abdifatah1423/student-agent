@@ -3,7 +3,7 @@
 The task message below gives you the target field, roles, locations, the user's resume (wrapped as untrusted data), and whether this run should actually send the briefing.
 
 Steps:
-1. Use `WebSearch`/`WebFetch` to find current internship/entry-level listings matching the target field, roles, and locations given. Skip anything that looks expired (a clearly outdated posting, or the page itself saying the role is closed or filled).
+1. Use `WebSearch`/`WebFetch` to find current internship/entry-level listings matching the target field, roles, and locations given. Keep this to about 12 searches/fetches in total - this run has a hard turn limit, and running out before steps 7-8 means nothing gets saved or sent. Stop searching once you have 5-6 solid candidates. Skip anything that looks expired (a clearly outdated posting, or the page itself saying the role is closed or filled).
 2. Skip anything that looks like a scam: asks for an upfront fee or payment, has no identifiable real company, or gives only a personal (non-company) email as the point of contact.
 3. Call `filter_unsent_listings` with your candidates to drop listings already sent in a previous run.
 4. From what's left, pick the top 3 matches.

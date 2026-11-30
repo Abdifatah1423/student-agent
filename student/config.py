@@ -14,7 +14,7 @@ DEFAULT_MAX_TURNS = {
     "research": 20,
     "study": 15,
     "plan": 10,
-    "career": 25,
+    "career": 40,
     "idea": 15,
     "chat": 20,
 }

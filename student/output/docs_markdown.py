@@ -16,7 +16,10 @@ _BULLET = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 _NUMBERED = re.compile(r"^(\s*)\d+[.)]\s+(.*)$")
 _RULE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
 _FENCE = re.compile(r"^\s*```")
-_INLINE = re.compile(r"\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`")
+# bare URLs stop before trailing sentence punctuation, so "see https://x.org." links just the URL
+_INLINE = re.compile(
+    r"\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|(https?://[^\s<>()\[\]]*[^\s<>()\[\].,;:!?'\"])"
+)
 
 _BULLET_PRESET = "BULLET_DISC_CIRCLE_SQUARE"
 _NUMBERED_PRESET = "NUMBERED_DECIMAL_ALPHA_ROMAN"
@@ -60,13 +63,15 @@ class _Builder:
         pos = 0
         for match in _INLINE.finditer(line):
             self._append(line[pos:match.start()])
-            bold, link_text, url, code = match.groups()
+            bold, link_text, url, code, bare_url = match.groups()
             if bold is not None:
                 self._text_style(*self._append(bold), {"bold": True}, "bold")
             elif link_text is not None:
                 self._text_style(*self._append(link_text), {"link": {"url": url}}, "link")
-            else:
+            elif code is not None:
                 self._text_style(*self._append(code), _MONOSPACE, "weightedFontFamily")
+            else:
+                self._text_style(*self._append(bare_url), {"link": {"url": bare_url}}, "link")
             pos = match.end()
         self._append(line[pos:])
 
