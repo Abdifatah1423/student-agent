@@ -40,7 +40,7 @@ def test_list_runs_become_bullets_and_numbered_lists():
     md = "- a\n- b\n  - nested\n\n1. one\n2. two"
     reqs = markdown_to_docs_requests(md)
     text = _inserted_text(reqs)
-    assert text == "a\nb\n\tnested\n\none\ntwo\n"
+    assert text == "a\nb\n\tnested\none\ntwo\n"
     lists = [(s, r["bulletPreset"]) for s, r in _span(reqs, "createParagraphBullets", text)]
     # applied last-to-first so tab removal never invalidates an earlier range
     assert lists == [("one\ntwo\n", "NUMBERED_DECIMAL_ALPHA_ROMAN"), ("a\nb\n\tnested\n", "BULLET_DISC_CIRCLE_SQUARE")]
@@ -76,3 +76,21 @@ def test_bare_urls_become_links_without_trailing_punctuation():
     [(span, style)] = list(_span(reqs, "updateTextStyle", text))
     assert span == "https://example.com/report.html"
     assert style["textStyle"] == {"link": {"url": "https://example.com/report.html"}}
+
+
+def test_indented_continuation_stays_in_one_numbered_list():
+    md = "1. **Q: one?**\n   A: first\n2. **Q: two?**\n   A: second"
+    reqs = markdown_to_docs_requests(md)
+    text = _inserted_text(reqs)
+    assert text == "Q: one?\vA: first\nQ: two?\vA: second\n"
+    lists = [s for s, _ in _span(reqs, "createParagraphBullets", text)]
+    assert lists == [text]  # one run, so numbering continues 1, 2 instead of restarting
+
+
+def test_blank_lines_between_items_keep_one_numbered_list():
+    md = "1. Q: one?\nA: first\n\n2. Q: two?\nA: second\n\nAfter the list."
+    reqs = markdown_to_docs_requests(md)
+    text = _inserted_text(reqs)
+    assert text == "Q: one?\vA: first\nQ: two?\vA: second\n\nAfter the list.\n"
+    lists = [s for s, _ in _span(reqs, "createParagraphBullets", text)]
+    assert lists == ["Q: one?\vA: first\nQ: two?\vA: second\n"]

@@ -84,6 +84,20 @@ class _Builder:
         self._append("\n")
         return begin, self.cursor
 
+    def continue_paragraph(self, line: str) -> None:
+        """Fold `line` into the previous paragraph after a soft line break
+        (\v in the Docs API), so a list item's continuation line stays inside
+        that item instead of ending the list and restarting its numbering."""
+        self.text.pop()  # the previous paragraph's trailing "\n"
+        self.cursor -= 1
+        self._append("\v")
+        self.inline(line)
+        self._append("\n")
+
+
+def _is_block_start(line: str) -> bool:
+    return bool(_HEADING.match(line) or _RULE.match(line) or _FENCE.match(line))
+
 
 def markdown_to_docs_requests(markdown: str, *, start_index: int = 1) -> list[dict]:
     """Build the batchUpdate request list that inserts `markdown` at
@@ -99,7 +113,20 @@ def markdown_to_docs_requests(markdown: str, *, start_index: int = 1) -> list[di
             b.lists.append((current_list[0], b.cursor, current_list[1]))
             current_list = None
 
-    for line in markdown.splitlines():
+    lines = markdown.splitlines()
+    for i, line in enumerate(lines):
+        if current_list is not None and not _is_block_start(line):
+            if not line.strip():
+                # A blank line between items ("loose" list) shouldn't end the
+                # list, or Docs restarts the numbering at 1 for every item.
+                upcoming = next((l for l in lines[i + 1:] if l.strip()), "")
+                if _BULLET.match(upcoming) or _NUMBERED.match(upcoming) or upcoming[:1].isspace():
+                    continue
+            elif not (_BULLET.match(line) or _NUMBERED.match(line)):
+                if line[:1].isspace() or (i > 0 and lines[i - 1].strip()):
+                    b.continue_paragraph(line.strip())
+                    continue
+
         if _FENCE.match(line):
             close_list()
             in_code = not in_code
